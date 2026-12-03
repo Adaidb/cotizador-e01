@@ -1,17 +1,40 @@
 defmodule Cotizador.Contador do
-  @moduledoc "Contador de práctica con una actualización perdida."
+  @moduledoc "Contador serializado mediante un proceso dueño del estado."
+  use GenServer
+
+  @spec nuevo() :: pid()
   def nuevo do
-    tabla = :ets.new(__MODULE__, [:set, :public])
-    :ets.insert(tabla, {:total, 0})
-    tabla
+    {:ok, pid} = GenServer.start_link(__MODULE__, 0)
+    pid
   end
 
-  def total(tabla), do: :ets.lookup_element(tabla, :total, 2)
+  @spec total(pid()) :: non_neg_integer()
+  def total(contador) do
+    GenServer.call(contador, :total)
+  end
 
-  def incrementar(tabla, despues_de_leer \\ fn -> :ok end) do
-    actual = total(tabla)
+  @spec incrementar(pid(), (-> any())) :: :ok
+  def incrementar(contador, despues_de_leer \\ fn -> :ok end) do
+    _valor_leido = GenServer.call(contador, :leer_y_reservar)
     despues_de_leer.()
-    :ets.insert(tabla, {:total, actual + 1})
     :ok
+  end
+
+  # Callbacks de GenServer
+
+  @impl true
+  def init(inicial) do
+    {:ok, inicial}
+  end
+
+  @impl true
+  def handle_call(:total, _from, total) do
+    {:reply, total, total}
+  end
+
+  @impl true
+  def handle_call(:leer_y_reservar, _from, total) do
+    nuevo_total = total + 1
+    {:reply, total, nuevo_total}
   end
 end
