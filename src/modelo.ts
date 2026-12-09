@@ -4,7 +4,9 @@ export type Carga =
   | { tipo: 'general' }
   | { tipo: 'refrigerada' }
   | { tipo: 'peligrosa'; numeroUn: string }
-  | { tipo: 'sobredimensionada'; permiso: string };
+  | { tipo: 'sobredimensionada'; permiso: string }
+  | { tipo: 'perecedera'; temperatura: number };
+
 
 export type Embarque = {
   id: string;
@@ -70,6 +72,7 @@ const politicasPesoMaximo: Record<Carga['tipo'], (peso: number, max: number) => 
   refrigerada: (peso, max) => peso <= max,
   peligrosa: (peso, max) => peso <= max,
   sobredimensionada: () => true,
+  perecedera: (peso, max) => peso <= max,
 };
 
 export function cotizar(b: Borrador, r: Reglas): Resultado<Cotizado, Rechazado> {
